@@ -1,232 +1,132 @@
-﻿# 🎓 University Search Agent - Day 5
+# 🎓 University Search Agent
+AI-powered admissions advisor that matches students to universities based on GPA, budget, preferences, and data-driven fit.  
+Delivers smart rankings and compelling “Why it’s a fit” summaries to accelerate informed decisions.
+
+## Table of Contents
+- Overview
+- Features
+- Architecture
+- Tech Stack
+- Quick Start
+- Configuration
+- Run
+- API
+- Screenshots
+- Roadmap
+- Links
 
 ## Overview
-
-University Search Agent API with CrewAI integration, structured reporting, enhanced logging, and comprehensive testing.
+University Search Agent is a Python/Flask application with CrewAI-powered agents using Google Gemini and Supabase. It fetches student profiles, filters universities, and applies ranking logic to classify results into Safety, Target, and Reach — including a clear, human-readable rationale for each recommendation.
 
 ## Features
+- Smart ranking logic using GPA, tuition, and program signals
+- Automated “Why it’s a fit” summaries for each university
+- Real-time university data processing and filtering
+- JSON-first API with structured reports
+- Production polish: rate-limiting, caching, and colored logging
 
-### Day 1-2: Core Functionality
-- ✅ Flask REST API server
-- ✅ Supabase PostgreSQL integration
-- ✅ CrewAI with Google Gemini
-- ✅ Profile Query Tool
-- ✅ Data Source Connector (15 universities)
-- ✅ Safety / Target / Reach Ranking
+## Architecture
+- Agent Orchestration (CrewAI):
+  - ProfileQueryTool: Retrieves the student profile (e.g., GPA, intended major) from Supabase.
+  - DataSourceTool: Filters curated university data by country, budget, campus setting, and size.
+  - RankingTool: Scores and classifies universities as Safety/Target/Reach and generates fit explanations.
+- Flow:
+  1. Flask endpoint receives the search request with user_id and preferences.
+  2. UniversityService loads the profile and assembles the CrewAI task.
+  3. Crew runs the agent and tools in sequence, yielding a JSON array of ranked universities.
+  4. Summary generator formats the results and metadata for API consumers and UI rendering.
+- Data:
+  - Supabase acts as the profile source and optionally stores result history and metadata.
+  - Utility data includes curated university attributes (tuition, acceptance, campus setting, etc.).
 
-### Day 5: Integration & Testing
-- ✅ **Summary Generator** - Structured JSON output with name, location, tuition, acceptance rate, programs, and why_fit
-- ✅ **Enhanced Logging** - Profile snapshots stored with each search, search metadata tracking
-- ✅ **Comprehensive Testing** - Unit tests, integration tests, edge case tests
-- ✅ **Error Monitoring** - Structured logging with error tracking
+## Tech Stack
+- Python, Flask
+- CrewAI (multi-agent orchestration)
+- Google Gemini API (LLM reasoning and generation)
+- Supabase (PostgreSQL-backed user profiles and results storage)
 
 ## Quick Start
+```bash
+# 1) Clone
+git clone https://github.com/syedmusadiqhussain/University-search-agent-.git
+cd University-search-agent-
 
-### 1. Configure Environment
-```powershell
-# Edit .env file with your credentials
-notepad .env
-```
-
-Add your API keys:
-- `SUPABASE_URL`
-- `SUPABASE_KEY`
-- `GOOGLE_API_KEY`
-- `LOG_LEVEL` (optional, default: INFO)
-- `LOG_FILE` (optional, default: logs/app.log)
-
-### 2. Setup Database
-1. Go to Supabase SQL Editor
-2. Run `database/schema.sql` (Day 1 schema)
-3. Run `database/schema_day5.sql` (Day 5 enhancements)
-
-### 3. Install Dependencies
-```powershell
+# 2) Create & activate venv (Windows)
+python -m venv venv
 .\venv\Scripts\Activate.ps1
+
+# 3) Install dependencies
 pip install -r requirements.txt
 ```
 
-### 4. Run Application
-```powershell
-.\run.ps1
-```
-
-Or manually:
-```powershell
-.\venv\Scripts\Activate.ps1
-python app.py
-```
-
-## Testing
-
-### Run All Tests
-```powershell
-python -m pytest tests/ -v
-```
-
-### Run Specific Test Suite
-```powershell
-# Unit tests
-python -m pytest tests/test_profile_query.py -v
-python -m pytest tests/test_ranking.py -v
-
-# Integration tests
-python -m pytest tests/test_integration.py -v
-
-# Edge case tests
-python -m pytest tests/test_edge_cases.py -v
-```
-
-### Run with Coverage
-```powershell
-python -m pytest tests/ --cov=services --cov=utils --cov-report=html
-```
-
-## API Endpoints
-
-### Health Check
-```powershell
-curl http://localhost:5000/
-```
-
-### Search Universities
-```powershell
-curl -X POST http://localhost:5000/search_universities `
-  -H "Content-Type: application/json" `
-  -d '{
-    "user_id": "550e8400-e29b-41d4-a716-446655440000",
-    "preferences": {
-      "preferred_countries": ["USA"],
-      "budget_max": 50000,
-      "campus_setting": "Urban",
-      "university_size": "Large"
-    }
-  }'
-```
-
-### Get Latest Results
-```powershell
-curl http://localhost:5000/results/550e8400-e29b-41d4-a716-446655440000
-```
-
-### Get Search History
-```powershell
-curl http://localhost:5000/results/550e8400-e29b-41d4-a716-446655440000/history?limit=5
-```
-
-## Response Format
-
-### Search Response
-```json
-{
-  "success": true,
-  "data": {
-    "user_id": "...",
-    "search_preferences": {...},
-    "report": {
-      "total_universities": 10,
-      "by_category": {
-        "Safety": [...],
-        "Target": [...],
-        "Reach": [...]
-      },
-      "universities": [...]
-    },
-    "metadata": {
-      "agent_version": "2.0.0",
-      "processing_time_ms": 1234,
-      "result_count": 10,
-      "search_timestamp": "..."
-    }
-  }
-}
-```
-
-### University Summary Format
-```json
-{
-  "name": "MIT",
-  "location": "Cambridge, MA",
-  "country": "USA",
-  "tuition": 53790,
-  "acceptance_rate": 7.3,
-  "programs": ["Computer Science"],
-  "why_fit": "MIT is highly selective (7.3% acceptance)...",
-  "category": "Reach",
-  "match_score": 85,
-  "admission_likelihood": "Low",
-  "qs_world_rank": 1,
-  "scholarships_available": true
-}
-```
-
-## Logging
-
-Logs are written to:
-- **Console**: INFO level and above
-- **File**: `logs/app.log` (all levels)
-- **Errors**: `logs/errors.log` (ERROR and above)
-
-### Log Format
-```
-2024-01-15 10:30:45 - app - INFO - SEARCH_EVENT: {'event_type': 'search_started', 'user_id': '...', ...}
-```
-
-## Database Schema
-
-### Enhanced Logging Fields (Day 5)
-- `profile_snapshot` (JSONB) - Snapshot of user profile at search time
-- `search_metadata` (JSONB) - Processing time, result count, agent version, etc.
-
-## Deployment
-
-### Environment Variables
+## Configuration
+Create a .env file in the project root:
 ```env
+# Server
 PORT=5000
-FLASK_DEBUG=False
+FLASK_DEBUG=True
 LOG_LEVEL=INFO
 LOG_FILE=logs/app.log
-SUPABASE_URL=your_url
-SUPABASE_KEY=your_key
-GOOGLE_API_KEY=your_key
+
+# Supabase
+SUPABASE_URL=your_supabase_url
+SUPABASE_KEY=your_supabase_key
+
+# Gemini API (either is accepted)
+GOOGLE_API_KEY=your_google_gemini_api_key
+# or
+GEMINI_API_KEY=your_google_gemini_api_key
 ```
 
-### Production Deployment
-1. Set `FLASK_DEBUG=False`
-2. Configure proper logging paths
-3. Set up error monitoring (check `logs/errors.log`)
-4. Use gunicorn for production:
-   ```powershell
-   gunicorn -w 4 -b 0.0.0.0:5000 app:app
-   ```
+## Run
+```bash
+# Activate venv if not already
+.\venv\Scripts\Activate.ps1
 
-## Project Structure
+# Start the server
+python app.py
 
-```
-university-search-agent/
-├── app.py                 # Flask application
-├── routes/               # API routes
-├── services/             # Business logic
-├── crew/                 # CrewAI agents, tasks, tools
-├── database/             # Database schema and client
-├── utils/                # Utilities (ranking, summary, logging)
-├── tests/                # Test suite
-│   ├── test_profile_query.py
-│   ├── test_ranking.py
-│   ├── test_integration.py
-│   └── test_edge_cases.py
-└── logs/                 # Log files (created at runtime)
+# Open the UI
+http://localhost:5000
 ```
 
-## What's Included
+## API
+- Health
+  - GET /
+  - GET /health
+- Search Universities
+  - POST /search_universities
+  - Body:
+    ```json
+    {
+      "user_id": "550e8400-e29b-41d4-a716-446655440000",
+      "preferences": {
+        "preferred_countries": ["USA"],
+        "budget_max": 50000,
+        "campus_setting": "Urban",
+        "university_size": "Large"
+      }
+    }
+    ```
+- Latest Results
+  - GET /results/{user_id}
+- Search History
+  - GET /results/{user_id}/history?limit=5
 
-✅ Flask REST API server  
-✅ Supabase PostgreSQL integration  
-✅ CrewAI with Google Gemini  
-✅ Profile Query Tool  
-✅ Data Source Connector  
-✅ Safety / Target / Reach Ranking  
-✅ **Summary Generator (Day 5)**  
-✅ **Enhanced Logging with Profile Snapshots (Day 5)**  
-✅ **Comprehensive Test Suite (Day 5)**  
-✅ **Error Monitoring (Day 5)**  
+## Screenshots
+- UI Preview
+  - Place a screenshot at: docs/screenshot-ui.png
+  - Example reference:
+    ```
+    ![UI Screenshot](docs/screenshot-ui.png)
+    ```
+
+## Roadmap
+- Scholarship Tracking: Surface scholarship availability and merit/need criteria.
+- Application Deadline Alerts: Track deadlines and notify based on preferences.
+- Program-Specific Signals: Weight rankings by program strength and specialization.
+- Multi-Provider LLM Support: Optional adapters for different AI providers.
+- Student Portfolio Integration: Pull projects/awards to strengthen fit rationale.
+
+## Links
+- Repository: https://github.com/syedmusadiqhussain/University-search-agent-.git
